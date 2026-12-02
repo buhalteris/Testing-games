@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>Asteroid Miner</title>
+<style>
+:root{color-scheme:dark;--bg:#05060f;--panel:rgba(18,22,44,.94);--panel2:#27305c;--acc:#5ee7ff;--gold:#ffd166;--txt:#eef1ff;--mut:#8f97bd;--bad:#ff5d73}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none;font-variant-numeric:tabular-nums}
+#stats{left:14px;top:max(12px,env(safe-area-inset-top));width:min(270px,58vw)}
+#cr{font-size:26px;font-weight:800;color:var(--gold);text-shadow:0 0 12px rgba(255,209,102,.35)}
+#cr small{font-size:13px;color:var(--mut);font-weight:600;margin-left:4px}
+.lbl{font-size:12px;color:var(--mut);margin-top:7px;display:flex;justify-content:space-between;font-weight:600}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px;border:1px solid rgba(255,255,255,.08)}
+.bar i{display:block;height:100%;width:0;transition:width .15s linear}
+#hullF{background:linear-gradient(90deg,#ff5d73,#ffb36b)}
+#cargoF{background:linear-gradient(90deg,#5ee7ff,#7dffa1)}
+#ores{font-size:12px;margin-top:6px;font-weight:700}
+#snd{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;display:flex;gap:6px;z-index:5}
+#snd button{width:38px;height:38px;border-radius:50%;border:1px solid var(--panel2);background:var(--panel);color:var(--txt);font-size:16px;padding:0;cursor:pointer}
+#snd button.off{opacity:.4}
+#fire{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid var(--acc);background:radial-gradient(circle at 35% 30%,rgba(94,231,255,.35),rgba(10,30,50,.75));color:var(--txt);font:inherit;font-weight:800;font-size:14px;letter-spacing:1px;cursor:pointer;box-shadow:0 0 22px rgba(94,231,255,.35);touch-action:none;z-index:4;transition:transform .08s}
+#fire.on{transform:scale(.93);background:radial-gradient(circle at 35% 30%,var(--acc),rgba(10,60,80,.9))}
+#dock{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:14px 26px;border-radius:30px;border:0;background:var(--gold);color:#1a1400;font:inherit;font-weight:800;font-size:16px;cursor:pointer;z-index:4;box-shadow:0 0 24px rgba(255,209,102,.5)}
+#dock[hidden]{display:none}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--mut);font-size:14px;line-height:1.7;pointer-events:none;transition:opacity .8s;max-width:90vw;width:340px}
+#hint b{color:var(--txt)}
+#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--acc);color:#04121a;font-weight:800;padding:9px 16px;border-radius:22px;transition:transform .35s;z-index:20;max-width:90vw;text-align:center;font-size:14px;pointer-events:none}
+#toast.show{transform:translate(-50%,0)}
+#shop{position:fixed;inset:0;background:rgba(3,4,12,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:10;padding:14px}
+#shop[hidden]{display:none}
+.sp{background:var(--panel);border:1px solid var(--panel2);border-radius:18px;width:min(460px,100%);max-height:92vh;overflow-y:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.sp h2{margin:0 0 2px;font-size:22px}
+.sp .sub{color:var(--mut);font-size:13px;margin:4px 0 10px}
+.sp h3{margin:14px 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.prices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.prices div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--mut)}
+.prices b{display:block;font-size:12px}
+.up{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:14px;padding:10px;margin-bottom:8px}
+.up .i{font-size:24px;width:30px;text-align:center}
+.up .m{flex:1;min-width:0}
+.up .n{font-weight:700}
+.up .d{font-size:12px;color:var(--mut);margin-top:2px}
+.up button{border:0;border-radius:12px;padding:9px 12px;font:inherit;font-weight:800;font-size:13px;background:var(--acc);color:#04121a;cursor:pointer;white-space:nowrap}
+.up button:disabled{background:var(--panel2);color:var(--mut);cursor:default}
+.big{width:100%;padding:13px;border-radius:14px;border:0;background:var(--acc);color:#04121a;font:inherit;font-weight:800;font-size:16px;margin-top:12px;cursor:pointer}
+.ghost{background:none;border:1px solid var(--panel2);color:var(--mut);border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;margin-top:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;color:var(--mut)}
+.stats b{color:var(--txt)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stats" class="hud">
+  <div id="cr">0<small>cr</small></div>
+  <div class="lbl"><span>Hull</span><span id="hullT"></span></div>
+  <div class="bar"><i id="hullF"></i></div>
+  <div class="lbl"><span>Cargo</span><span id="cargoT"></span></div>
+  <div class="bar"><i id="cargoF"></i></div>
+  <div id="ores"></div>
+</div>
+<div id="snd"><button id="bmus" tabindex="-1" aria-label="Music on/off">🎵</button><button id="bsfx" tabindex="-1" aria-label="Sound effects on/off">🔊</button></div>
+<button id="fire" tabindex="-1" aria-label="Fire mining laser">FIRE</button>
+<button id="dock" tabindex="-1" hidden>⚓ Dock</button>
+<div id="hint"><b>Drag</b> anywhere (or <b>WASD / arrows</b>) to fly.<br><b>Hold FIRE</b> (or <b>Space</b>) to mine rocks.<br>Fly into the ⚓ station zone (or press <b>E</b>) to sell ore, repair and upgrade.</div>
+<div id="toast"></div>
+<div id="shop" hidden><div class="sp" id="spanel"></div></div>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const cv=$('#cv'), ctx=cv.getContext('2d');
+const dockBtn=$('#dock'), fireEl=$('#fire'), hintEl=$('#hint'), toastEl=$('#toast'), shopEl=$('#shop'), spanel=$('#spanel');
+const el={cr:$('#cr'),hf:$('#hullF'),ht:$('#hullT'),cf:$('#cargoF'),ct:$('#cargoT'),ores:$('#ores')};
+
+const SAVE_KEY='asteroid-miner-v1';
+const BPM=100, STEP=60/BPM/4;           // music: 100 BPM, 16th-note steps
+const ACC=520, LASER_RANGE=260, STATION_R=46, DOCK_R=112, ROCK_TARGET=60, TILE=2200;
+
+const ORE={
+  iron:{name:'Iron',value:4,col:'#c3ccdf',dark:'#1d2236'},
+  copper:{name:'Copper',value:11,col:'#ff9a5c',dark:'#2c1d19'},
+  gold:{name:'Gold',value:30,col:'#ffd166',dark:'#2a2415'},
+  crystal:{name:'Crystal',value:80,col:'#7dfcff',dark:'#12303a'}
+};
+const ORE_KEYS=Object.keys(ORE);
+const UP={
+  laser:{name:'Mining laser',icon:'⚡',base:60,grow:1.55,max:12,desc:lv=>`Damage ${18+lv*9}/s → ${18+(lv+1)*9}/s`},
+  cargo:{name:'Cargo hold',icon:'📦',base:50,grow:1.6,max:15,desc:lv=>`Capacity ${20+lv*10} → ${20+(lv+1)*10}`},
+  engine:{name:'Engines',icon:'🚀',base:40,grow:1.5,max:10,desc:lv=>`Top speed ${170+lv*22} → ${170+(lv+1)*22}`},
+  magnet:{name:'Ore magnet',icon:'🧲',base:45,grow:1.5,max:8,desc:lv=>`Pull radius ${60+lv*30} → ${60+(lv+1)*30}`},
+  hull:{name:'Hull plating',icon:'🛡️',base:50,grow:1.5,max:10,desc:lv=>`Max hull ${100+lv*25} → ${100+(lv+1)*25}`}
+};
+
+/* ---------- save data ---------- */
+function freshSave(){
+  return{cr:0,hull:100,lv:{laser:0,cargo:0,engine:0,magnet:0,hull:0},cargo:{iron:0,copper:0,gold:0,crystal:0},
+    market:{iron:1,copper:1,gold:1,crystal:1},stats:{earned:0,broken:0,mined:0,docks:0,wrecks:0},opts:{music:1,sfx:1}};
+}
+let S=freshSave();
+try{
+  const o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+  if(o) S={...S,...o,lv:{...S.lv,...o.lv},cargo:{...S.cargo,...o.cargo},market:{...S.market,...o.market},stats:{...S.stats,...o.stats},opts:{...S.opts,...o.opts}};
+}catch(e){}
+const stat=()=>({laser:18+S.lv.laser*9,cargo:20+S.lv.cargo*10,speed:170+S.lv.engine*22,magnet:60+S.lv.magnet*30,maxHull:100+S.lv.hull*25});
+if(typeof S.hull!=='number') S.hull=stat().maxHull;
+S.hull=Math.min(S.hull,stat().maxHull);
+const save=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}};
+const cargoUsed=()=>ORE_KEYS.reduce((a,k)=>a+S.cargo[k],0);
+const upCost=k=>Math.round(UP[k].base*Math.pow(UP[k].grow,S.lv[k]));
+
+/* ---------- game state ---------- */
+const G={x:0,y:200,vx:0,vy:0,ang:-Math.PI/2,inv:0,thrust:false,camX:0,camY:200,shake:0,time:0,
+  rocks:[],chunks:[],parts:[],beam:null,firing:false,tension:0,tickT:0,warnT:0,shop:false,nearDock:false,lastSell:null};
+const keys={};
+const held=c=>!!keys[c];
+let stickId=null, stickOrg=null, stickNow=null, firePtr=null, hintOff=false;
+let W=0,H=0,DPR=1;
+
+function makeRock(x,y){
+  const r=12+Math.pow(Math.random(),1.6)*44;
+  const n=9+(Math.random()*4|0);
+  const verts=Array.from({length:n},()=>0.7+Math.random()*0.3);
+  return{x,y,vx:(Math.random()-.5)*36,vy:(Math.random()-.5)*36,r,hp:r*2.4,max:r*2.4,type:pickType(Math.hypot(x,y)),
+    ang:Math.random()*6.2832,va:(Math.random()-.5)*.6,verts,flash:0,hurt:0,seed:Math.random()*1000};
+}
+function pickType(d){
+  const deep=Math.min(1,d/3500), r=Math.random();
+  const pc=0.02+deep*0.10, pg=0.10+deep*0.22;   // deeper space = richer ore
+  if(r<pc) return 'crystal';
+  if(r<pc+pg) return 'gold';
+  if(r<pc+pg+0.30) return 'copper';
+  return 'iron';
+}
+function seedRocks(){
+  for(let i=0;i<ROCK_TARGET;i++){
+    const a=Math.random()*6.2832, d=260+Math.random()*760;
+    G.rocks.push(makeRock(Math.cos(a)*d,Math.sin(a)*d));
+  }
+}
+function spawnRock(){
+  // spawn just outside the visible area so new rocks drift into view
+  const a=Math.random()*6.2832, d=430+Math.random()*290;
+  const x=G.x+Math.cos(a)*d, y=G.y+Math.sin(a)*d;
+  if(Math.hypot(x,y)<280) return;
+  G.rocks.push(makeRock(x,y));
+}
+function burst(x,y,col,n,spd){
+  if(G.parts.length>500) return;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.2832, s=spd*(.3+Math.random()*.7), life=.35+Math.random()*.45;
+    G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,col,sz:1.5+Math.random()*2.5});
+  }
+}
+function breakRock(r){
+  G.rocks.splice(G.rocks.indexOf(r),1);
+  const n=Math.max(1,Math.round(r.r/7));
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.2832, sp=20+Math.random()*40;   // ore drifts a little, stays collectable
+    G.chunks.push({x:r.x+Math.cos(a)*r.r*.3,y:r.y+Math.sin(a)*r.r*.3,vx:r.vx*.5+Math.cos(a)*sp,vy:r.vy*.5+Math.sin(a)*sp,type:r.type,life:40});
+  }
+  burst(r.x,r.y,ORE[r.type].col,22,170);
+  S.stats.broken++;
+  sBreak();
+}
+function wreck(){
+  burst(G.x,G.y,'#ff5d73',40,220); burst(G.x,G.y,'#ffd166',20,160);
+  for(const k of ORE_KEYS) S.cargo[k]=Math.floor(S.cargo[k]/2);
+  S.hull=stat().maxHull; S.stats.wrecks++;
+  G.x=0; G.y=200; G.vx=G.vy=0; G.inv=2; G.shake=18;
+  setLaser(false); G.firing=false;
+  sWreck(); save();
+  toast('💥 Ship wrecked — towed back to the station. Half your cargo was lost.');
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  G.time+=dt;
+  const st=stat();
+
+  // input: keyboard + drag-stick (mouse or touch)
+  let ix=0, iy=0;
+  ix=(held('KeyD')||held('ArrowRight')?1:0)-(held('KeyA')||held('ArrowLeft')?1:0);
+  iy=(held('KeyS')||held('ArrowDown')?1:0)-(held('KeyW')||held('ArrowUp')?1:0);
+  if(stickId!==null&&stickOrg&&stickNow){
+    const dx=stickNow.x-stickOrg.x, dy=stickNow.y-stickOrg.y, len=Math.hypot(dx,dy);
+    if(len>6){const m=Math.min(1,(len-6)/64); ix+=dx/len*m; iy+=dy/len*m;}
+  }
+  const im=Math.hypot(ix,iy); if(im>1){ix/=im; iy/=im;}
+  const thrust=im>0.05;
+  G.thrust=thrust;
+
+  // ship physics
+  if(thrust){G.vx+=ix*ACC*dt; G.vy+=iy*ACC*dt;}
+  const drag=Math.exp(-dt*(thrust?0.6:1.6));
+  G.vx*=drag; G.vy*=drag;
+  let sp=Math.hypot(G.vx,G.vy);
+  if(sp>st.speed){G.vx*=st.speed/sp; G.vy*=st.speed/sp; sp=st.speed;}
+  G.x+=G.vx*dt; G.y+=G.vy*dt;
+
+  // station is solid: bounce off the hull
+  const sd=Math.hypot(G.x,G.y);
+  if(sd<STATION_R&&sd>0.001){
+    const nx=G.x/sd, ny=G.y/sd; G.x=nx*STATION_R; G.y=ny*STATION_R;
+    const vn=G.vx*nx+G.vy*ny;
+    if(vn<0){G.vx-=vn*1.6*nx; G.vy-=vn*1.6*ny;}
+  }
+  G.nearDock=sd<DOCK_R;
+  dockBtn.hidden=!(G.nearDock&&!G.shop);
+
+  // asteroids drift, despawn far away, respawn around the ship
+  for(const r of G.rocks){
+    r.x+=r.vx*dt; r.y+=r.vy*dt; r.ang+=r.va*dt;
+    if(r.flash>0) r.flash-=dt;
+    if(r.hurt>0) r.hurt-=dt;
+    // rocks bounce off the station hull instead of drifting through it
+    const sr=Math.hypot(r.x,r.y), lim=STATION_R+r.r+6;
+    if(sr<lim&&sr>0.001){
+      const nx=r.x/sr, ny=r.y/sr; r.x=nx*lim; r.y=ny*lim;
+      const vn=r.vx*nx+r.vy*ny;
+      if(vn<0){r.vx-=vn*2*nx; r.vy-=vn*2*ny;}
+    }
+  }
+  G.rocks=G.rocks.filter(r=>Math.hypot(r.x-G.x,r.y-G.y)<1300);
+  if(G.rocks.length<ROCK_TARGET&&Math.random()<dt*6) spawnRock();
+
+  // ship vs asteroid collisions
+  if(G.inv>0) G.inv-=dt;
+  for(const r of G.rocks){
+    const dx=G.x-r.x, dy=G.y-r.y, d=Math.hypot(dx,dy), min=r.r*.9+11;
+    if(d>=min||d<0.001) continue;
+    const nx=dx/d, ny=dy/d;
+    G.x=r.x+nx*min; G.y=r.y+ny*min;
+    const vn=(G.vx-r.vx)*nx+(G.vy-r.vy)*ny;   // negative when closing in
+    if(vn>=0) continue;
+    G.vx-=vn*1.6*nx; G.vy-=vn*1.6*ny;
+    r.vx+=vn*.3*nx; r.vy+=vn*.3*ny;
+    if(G.inv<=0){
+      const dmg=2+(-vn)*.1;
+      S.hull-=dmg; G.inv=.35; G.shake=Math.min(14,dmg*1.2);
+      burst(G.x,G.y,'#ff5d73',10,120); sHit();
+      if(S.hull<=0){wreck(); break;}
+    }
+  }
+
+  // targeting + mining laser (nearest rock in range)
+  let best=null, bd=Infinity;
+  for(const r of G.rocks){
+    const d=Math.hypot(r.x-G.x,r.y-G.y)-r.r;
+    if(d<LASER_RANGE&&d<bd){bd=d; best=r;}
+  }
+  const full=cargoUsed()>=st.cargo;
+  const wantFire=(held('Space')||firePtr!==null)&&!G.shop&&!!best;
+  G.warnT=Math.max(0,G.warnT-dt);
+  if(wantFire&&full&&G.warnT<=0){G.warnT=3; toast('Cargo full — dock at the station to sell');}
+  G.firing=wantFire&&!full;
+
+  if(G.firing){
+    const dx=best.x-G.x, dy=best.y-G.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d;
+    G.ang=Math.atan2(uy,ux);
+    best.hp-=st.laser*dt; best.flash=.06; best.hurt=1.5;
+    const cx=best.x-ux*best.r, cy=best.y-uy*best.r;
+    G.beam={x:cx,y:cy};
+    if(Math.random()<dt*30) burst(cx,cy,ORE[best.type].col,2,90);
+    G.tickT-=dt; if(G.tickT<=0){G.tickT=.2; sTick();}
+    if(best.hp<=0) breakRock(best);
+  }else{
+    G.beam=null;
+    if(sp>12) G.ang=Math.atan2(G.vy,G.vx);
+  }
+  setLaser(G.firing);
+
+  // ore chunks: magnet pull, pickup
+  for(let i=G.chunks.length-1;i>=0;i--){
+    const c=G.chunks[i];
+    c.life-=dt;
+    const dx=G.x-c.x, dy=G.y-c.y, d=Math.hypot(dx,dy);
+    const k=Math.exp(-dt*2.5); c.vx*=k; c.vy*=k;
+    if(d>0.001&&d<st.magnet&&cargoUsed()<st.cargo){
+      const pull=260+(st.magnet-d)*6;
+      c.vx+=dx/d*pull*dt; c.vy+=dy/d*pull*dt;
+    }
+    c.x+=c.vx*dt; c.y+=c.vy*dt;
+    if(d<18&&cargoUsed()<st.cargo){
+      S.cargo[c.type]++; S.stats.mined++;
+      G.chunks.splice(i,1); sPickup(c.type);
+      continue;
+    }
+    if(c.life<=0) G.chunks.splice(i,1);
+  }
+
+  // particles
+  for(let i=G.parts.length-1;i>=0;i--){
+    const p=G.parts[i]; p.life-=dt;
+    if(p.life<=0){G.parts.splice(i,1); continue;}
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+    const k=Math.exp(-dt*3); p.vx*=k; p.vy*=k;
+  }
+
+  // camera follows the ship
+  const lf=1-Math.exp(-dt*6);
+  G.camX+=(G.x-G.camX)*lf; G.camY+=(G.y-G.camY)*lf;
+}
+
+/* ---------- docking + shop ---------- */
+function dock(){
+  if(G.shop||!G.nearDock) return;
+  let units=0, value=0;
+  for(const k of ORE_KEYS){
+    const c=S.cargo[k];
+    if(c){units+=c; value+=c*ORE[k].value*S.market[k]; S.cargo[k]=0;}
+  }
+  value=Math.round(value);
+  S.cr+=value; S.stats.earned+=value; S.stats.docks++;
+  S.hull=stat().maxHull;
+  G.lastSell={units,value};
+  G.vx=G.vy=0; G.firing=false; G.beam=null; setLaser(false);
+  G.shop=true; shopEl.hidden=false; dockBtn.hidden=true;
+  renderShop(); save(); sDock();
+}
+function undock(){
+  if(!G.shop) return;
+  G.shop=false; shopEl.hidden=true;
+  for(const k of ORE_KEYS) S.market[k]=Math.round((.7+Math.random()*.75)*100)/100;
+  save();
+  toast('Undocked — ore prices shift at the exchange');
+}
+function buy(k){
+  const u=UP[k];
+  if(S.lv[k]>=u.max) return;
+  const cost=upCost(k);
+  if(S.cr<cost){sDeny(); toast('Not enough credits'); return;}
+  S.cr-=cost; S.lv[k]++;
+  if(k==='hull') S.hull=Math.min(stat().maxHull,S.hull+25);
+  save(); sBuy();
+  toast(`${u.name} → level ${S.lv[k]}`);
+  renderShop();
+}
+function renderShop(){
+  const ls=G.lastSell;
+  const sold=!ls?'':ls.units?`<div class="sub">Sold <b>${ls.units}</b> ore for <b>+${ls.value} cr</b>. Hull repaired for free.</div>`:`<div class="sub">Nothing to sell. Hull repaired for free.</div>`;
+  const prices=ORE_KEYS.map(k=>`<div><b style="color:${ORE[k].col}">${ORE[k].name}</b>${Math.round(ORE[k].value*S.market[k])} cr</div>`).join('');
+  const ups=Object.keys(UP).map(k=>{
+    const u=UP[k], lv=S.lv[k], maxed=lv>=u.max, cost=upCost(k), can=!maxed&&S.cr>=cost;
+    return `<div class="up"><div class="i">${u.icon}</div><div class="m"><div class="n">${u.name} <span style="color:var(--mut);font-weight:600">Lv ${lv}/${u.max}</span></div><div class="d">${u.desc(lv)}</div></div><button data-up="${k}" ${can?'':'disabled'}>${maxed?'MAX':'Buy · '+cost+' cr'}</button></div>`;
+  }).join('');
+  spanel.innerHTML=`
+    <h2>⚓ Station Exchange</h2>
+    <div class="sub">Credits: <b style="color:var(--gold)">${S.cr.toLocaleString()} cr</b></div>
+    ${sold}
+    <h3>Ore prices (per unit)</h3><div class="prices">${prices}</div>
+    <h3>Upgrades</h3>${ups}
+    <button class="big" id="undock">Undock</button>
+    <h3>Your record</h3>
+    <div class="stats"><div>Earned <b>${S.stats.earned.toLocaleString()} cr</b></div><div>Rocks broken <b>${S.stats.broken}</b></div><div>Ore collected <b>${S.stats.mined}</b></div><div>Dockings <b>${S.stats.docks}</b></div><div>Wrecks <b>${S.stats.wrecks}</b></div></div>
+    <button class="ghost" id="reset">Erase save</button>`;
+}
+spanel.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.up) buy(b.dataset.up);
+  else if(b.id==='undock') undock();
+  else if(b.id==='reset'&&confirm('Erase all credits, upgrades and stats?')){
+    const o=S.opts; S=freshSave(); S.opts=o; G.lastSell=null;
+    save(); paintSnd(); renderShop(); toast('Save erased');
+  }
+});
+
+/* ---------- drawing ---------- */
+const LAYERS=[{n:140,f:.12,s:.7,a:.45},{n:70,f:.35,s:1.1,a:.7},{n:26,f:.7,s:1.8,a:.95}];
+const stars=LAYERS.map(L=>Array.from({length:L.n},()=>({x:Math.random()*TILE,y:Math.random()*TILE})));
+
+function drawRock(r){
+  const C=ORE[r.type], n=r.verts.length;
+  if(r.hurt>0&&r.hp<r.max){
+    const w=2*r.r*Math.max(0,r.hp/r.max);
+    ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(r.x-r.r,r.y-r.r-12,2*r.r,4);
+    ctx.fillStyle=C.col; ctx.fillRect(r.x-r.r,r.y-r.r-12,w,4);
+  }
+  ctx.save(); ctx.translate(r.x,r.y); ctx.rotate(r.ang);
+  ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const a=i/n*6.2832, rr=r.r*r.verts[i], x=Math.cos(a)*rr, y=Math.sin(a)*rr;
+    if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle=r.flash>0?'#3b4670':C.dark; ctx.fill();
+  ctx.strokeStyle=C.col; ctx.lineWidth=1.6; ctx.globalAlpha=.9; ctx.stroke(); ctx.globalAlpha=1;
+  if(r.type==='gold'){
+    ctx.fillStyle=C.col;
+    for(let j=0;j<4;j++){
+      const a=r.seed+j*1.9, d=r.r*(.25+.15*j);
+      ctx.beginPath(); ctx.arc(Math.cos(a)*d,Math.sin(a)*d,1.6+r.r*.04,0,6.2832); ctx.fill();
+    }
+  }
+  if(r.type==='crystal'){
+    ctx.strokeStyle=C.col; ctx.shadowColor=C.col; ctx.shadowBlur=10; ctx.beginPath();
+    for(let j=0;j<3;j++){
+      const a=r.seed+j*2.1;
+      ctx.moveTo(Math.cos(a)*r.r*.15,Math.sin(a)*r.r*.15); ctx.lineTo(Math.cos(a)*r.r*.6,Math.sin(a)*r.r*.6);
+    }
+    ctx.stroke(); ctx.shadowBlur=0;
+  }
+  ctx.restore();
+}
+function drawStation(){
+  ctx.save();
+  ctx.setLineDash([8,10]); ctx.strokeStyle='rgba(255,209,102,.28)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(0,0,DOCK_R,0,6.2832); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.rotate(G.time*.3);
+  ctx.strokeStyle='#7f93d6'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(0,0,38,0,6.2832); ctx.stroke();
+  ctx.strokeStyle='#3d4c8a'; ctx.lineWidth=3;
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3); ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(44,0); ctx.stroke();}
+  ctx.restore();
+  const g=ctx.createRadialGradient(0,0,2,0,0,18); g.addColorStop(0,'#fff7c2'); g.addColorStop(1,'#c77800');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,16,0,6.2832); ctx.fill();
+  ctx.fillStyle='rgba(143,151,189,.9)'; ctx.font='600 12px system-ui,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('STATION',0,64);
+  ctx.restore();
+}
+
+function draw(W,H,shx,shy){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#05060f'; ctx.fillRect(0,0,W,H);
+  const ng=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
+  ng.addColorStop(0,'rgba(70,50,140,.16)'); ng.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=ng; ctx.fillRect(0,0,W,H);
+
+  // parallax starfield
+  for(let li=0;li<LAYERS.length;li++){
+    const L=LAYERS[li]; ctx.fillStyle=`rgba(200,215,255,${L.a})`;
+    for(const s of stars[li]){
+      const x=((s.x-G.camX*L.f)%TILE+TILE)%TILE, y=((s.y-G.camY*L.f)%TILE+TILE)%TILE;
+      if(x<W&&y<H) ctx.fillRect(x,y,L.s,L.s);
+    }
+  }
+
+  // world space
+  ctx.save();
+  ctx.translate(Math.round(W/2-G.camX+shx),Math.round(H/2-G.camY+shy));
+  const vx0=G.camX-W/2, vy0=G.camY-H/2, vx1=G.camX+W/2, vy1=G.camY+H/2;
+  const inV=(x,y,p)=>x>vx0-p&&x<vx1+p&&y>vy0-p&&y<vy1+p;
+
+  if(inV(0,0,DOCK_R+60)) drawStation();
+  for(const r of G.rocks) if(inV(r.x,r.y,r.r+40)) drawRock(r);
+
+  for(const c of G.chunks){
+    if(!inV(c.x,c.y,20)) continue;
+    const C=ORE[c.type];
+    ctx.fillStyle=C.col; ctx.shadowColor=C.col; ctx.shadowBlur=10;
+    ctx.beginPath(); ctx.arc(c.x,c.y,4.2,0,6.2832); ctx.fill();
+  }
+  ctx.shadowBlur=0;
+
+  if(G.firing&&G.beam){
+    const b=G.beam, a=G.ang, nx=G.x+Math.cos(a)*14, ny=G.y+Math.sin(a)*14;
+    ctx.lineCap='round';
+    ctx.strokeStyle='rgba(94,231,255,.28)'; ctx.lineWidth=9;
+    ctx.beginPath(); ctx.moveTo(nx,ny); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.strokeStyle='#e6fdff'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(nx,ny); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+
+  for(const p of G.parts){
+    ctx.globalAlpha=Math.max(0,p.life/p.max); ctx.fillStyle=p.col;
+    ctx.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz);
+  }
+  ctx.globalAlpha=1;
+
+  // ship
+  ctx.save(); ctx.translate(G.x,G.y); ctx.rotate(G.ang);
+  if(G.thrust){
+    const fl=14+Math.random()*7;
+    ctx.fillStyle='rgba(255,170,90,.9)';
+    ctx.beginPath(); ctx.moveTo(-8,-4); ctx.lineTo(-fl,0); ctx.lineTo(-8,4); ctx.closePath(); ctx.fill();
+  }
+  const blink=G.inv>0&&Math.floor(G.time*16)%2===0;
+  ctx.fillStyle=blink?'#ff8a9a':'#e8fbff'; ctx.strokeStyle='#5ee7ff'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-9,-9); ctx.lineTo(-4,0); ctx.lineTo(-9,9); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  // screen space: station compass when off-screen
+  const stx=W/2-G.camX+shx, sty=H/2-G.camY+shy;
+  if(stx<40||stx>W-40||sty<40||sty>H-40){
+    const dx=stx-W/2, dy=sty-H/2, ang=Math.atan2(dy,dx), m=70;
+    const t=Math.min((W/2-m)/Math.max(Math.abs(Math.cos(ang)),1e-6),(H/2-m)/Math.max(Math.abs(Math.sin(ang)),1e-6));
+    const ex=W/2+Math.cos(ang)*t, ey=H/2+Math.sin(ang)*t;
+    ctx.save(); ctx.translate(ex,ey); ctx.rotate(ang);
+    ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(-8,-8); ctx.lineTo(-8,8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='#ffd166'; ctx.font='700 12px system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(`⚓ ${Math.round(Math.hypot(G.x,G.y))}m`,ex,ey-16);
+  }
+
+  // virtual stick (drag control)
+  if(stickId!==null&&stickOrg&&stickNow&&!G.shop){
+    ctx.strokeStyle='rgba(94,231,255,.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(stickOrg.x,stickOrg.y,56,0,6.2832); ctx.stroke();
+    const dx=stickNow.x-stickOrg.x, dy=stickNow.y-stickOrg.y, l=Math.hypot(dx,dy), m=Math.min(l,56);
+    ctx.fillStyle='rgba(94,231,255,.5)';
+    ctx.beginPath(); ctx.arc(stickOrg.x+(l?dx/l*m:0),stickOrg.y+(l?dy/l*m:0),22,0,6.2832); ctx.fill();
+  }
+}
+
+/* ---------- HUD ---------- */
+let hudT=0;
+function hud(dt){
+  hudT-=dt; if(hudT>0) return; hudT=.1;
+  const st=stat(), used=cargoUsed();
+  el.cr.innerHTML=`${S.cr.toLocaleString()}<small>cr</small>`;
+  el.hf.style.width=Math.max(0,100*S.hull/st.maxHull)+'%';
+  el.ht.textContent=`${Math.ceil(Math.max(0,S.hull))} / ${st.maxHull}`;
+  el.cf.style.width=Math.min(100,100*used/st.cargo)+'%';
+  el.ct.textContent=`${used} / ${st.cargo}`;
+  el.ores.innerHTML=ORE_KEYS.map(k=>`<span style="color:${ORE[k].col}">● ${S.cargo[k]}</span>`).join('&nbsp;&nbsp;');
+}
+let toastTimer=0;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1900);
+}
+function hideHint(){ if(!hintOff){hintOff=true; hintEl.style.opacity='0';} }
+
+/* ---------- audio: everything is synthesized here, no sample files ---------- */
+let AC=null, masterG=null, musicG=null, sfxG=null, noiseBuf=null, laserG=null, laserOsc=null;
+let nextStepT=0, stepIdx=0;
+// Dm7 - Bbmaj7 - Gm7 - A7 (MIDI note numbers) with matching bass roots
+const CHORDS=[
+  {bass:38,notes:[50,53,57,60]},
+  {bass:34,notes:[46,50,53,57]},
+  {bass:31,notes:[43,46,50,53]},
+  {bass:33,notes:[45,49,52,55]}
+];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const sfxOn=()=>!!AC&&S.opts.sfx;
+
+function initAudio(){
+  if(AC){if(AC.state==='suspended') AC.resume(); return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  masterG=AC.createGain(); masterG.gain.value=.9; masterG.connect(AC.destination);
+  musicG=AC.createGain(); sfxG=AC.createGain(); musicG.connect(masterG); sfxG.connect(masterG);
+  const len=AC.sampleRate; noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
+  const nd=noiseBuf.getChannelData(0); for(let i=0;i<len;i++) nd[i]=Math.random()*2-1;
+  laserG=AC.createGain(); laserG.gain.value=0; laserG.connect(sfxG);
+  const lf=AC.createBiquadFilter(); lf.type='lowpass'; lf.frequency.value=1400;
+  laserOsc=AC.createOscillator(); laserOsc.type='sawtooth'; laserOsc.frequency.value=200;
+  laserOsc.connect(lf); lf.connect(laserG); laserOsc.start();
+  applyAudio();
+  nextStepT=AC.currentTime+.1;
+  setInterval(schedule,25);
+}
+function applyAudio(){
+  if(!AC) return;
+  const t=AC.currentTime;
+  musicG.gain.setTargetAtTime(S.opts.music?.32:0,t,.2);
+  sfxG.gain.setTargetAtTime(S.opts.sfx?.6:0,t,.05);
+  paintSnd();
+}
+function paintSnd(){
+  $('#bmus').classList.toggle('off',!S.opts.music);
+  $('#bsfx').classList.toggle('off',!S.opts.sfx);
+}
+function tone(type,f,t,dur,vol,dest,slideTo){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+.05);
+}
+function noise(t,dur,vol,dest,freq,ftype,q){
+  const src=AC.createBufferSource(); src.buffer=noiseBuf;
+  const f=AC.createBiquadFilter(); f.type=ftype||'bandpass'; f.frequency.value=freq; f.Q.value=q||1;
+  const g=AC.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(dest);
+  src.start(t,Math.random()*.8); src.stop(t+dur+.02);
+}
+function pad(notes,t,dur){
+  for(const m of notes){
+    for(const det of [-6,6]){
+      const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=mtof(m); o.detune.value=det;
+      const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+      const g=AC.createGain();
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.018,t+1.5);
+      g.gain.setValueAtTime(.018,t+dur-1.5); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.connect(f); f.connect(g); g.connect(musicG); o.start(t); o.stop(t+dur+.1);
+    }
+  }
+}
+// Generative music: pad + bass always, arpeggio and drums layer in while mining (tension)
+function playStep(s,t){
+  const pos=s&31, ch=CHORDS[(s>>5)&3], ten=G.tension;
+  if(pos===0) pad(ch.notes,t,32*STEP);
+  if(pos%8===0) tone('sine',mtof(ch.bass),t,.5,.5,musicG);
+  if(pos%8===6) tone('sine',mtof(ch.bass+12),t,.12,.12,musicG);
+  if(ten<.5 && pos%8===2 && Math.random()<.5){
+    tone('sine',mtof(ch.notes[(Math.random()*4)|0]+24),t,1.2,.035,musicG);
+  }
+  if(ten>.25 && pos%2===0){
+    const n=ch.notes[(pos>>1)&3]+12+((pos>>4)&1)*12;
+    tone('triangle',mtof(n),t,.2,.07,musicG);
+  }
+  if(ten>.5){
+    if(pos%8===0) tone('sine',115,t,.22,.7,musicG,40);
+    if(pos%8===4) noise(t,.18,.45,musicG,1800,'bandpass',.8);
+    if(pos%2===1) noise(t,.05,.2,musicG,9000,'highpass',.7);
+  }
+}
+function schedule(){
+  if(!AC) return;
+  if(document.hidden){nextStepT=AC.currentTime+.1; return;}
+  if(nextStepT<AC.currentTime) nextStepT=AC.currentTime+.05;
+  while(nextStepT<AC.currentTime+.15){playStep(stepIdx,nextStepT); stepIdx++; nextStepT+=STEP;}
+}
+function sTone(type,f,dur,vol,slide,delay){ if(!sfxOn()) return; tone(type,f,AC.currentTime+(delay||0),dur,vol,sfxG,slide); }
+function sNoise(dur,vol,freq,ft,q){ if(!sfxOn()) return; noise(AC.currentTime,dur,vol,sfxG,freq,ft,q); }
+function setLaser(on){
+  if(!AC) return;
+  const t=AC.currentTime;
+  laserG.gain.setTargetAtTime(on&&S.opts.sfx?.03:0,t,.04);
+  if(on) laserOsc.frequency.setTargetAtTime(200+Math.sin(G.time*22)*25,t,.02);
+}
+const sTick=()=>{sNoise(.05,.12,3200,'bandpass',2); sTone('triangle',1100,.04,.03);};
+const sBreak=()=>{sNoise(.6,.5,500,'lowpass'); sTone('sine',220,.4,.5,50);};
+const sPickup=type=>sTone('sine',600+ORE[type].value*8,.12,.2,1400);
+const sHit=()=>{sTone('sine',130,.3,.7,40); sNoise(.15,.35,500,'lowpass');};
+const sWreck=()=>{sTone('sawtooth',260,1.3,.3,30); sNoise(1.2,.5,300,'lowpass');};
+const sDock=()=>{[60,64,67,72].forEach((m,i)=>sTone('triangle',mtof(m),.4,.2,0,i*.09));};
+const sBuy=()=>{sTone('triangle',mtof(79),.15,.25,0,0); sTone('triangle',mtof(84),.25,.25,0,.08);};
+const sDeny=()=>sTone('square',150,.18,.12,110);
+
+/* ---------- input ---------- */
+function gesture(){
+  initAudio(); hideHint();
+}
+addEventListener('keydown',e=>{
+  gesture();
+  keys[e.code]=true;
+  if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if(e.code==='Escape') undock();
+  if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat) dock();
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys) keys[k]=false; stickId=null; stickOrg=null; stickNow=null; firePtr=null; fireEl.classList.remove('on');});
+
+fireEl.addEventListener('pointerdown',e=>{
+  e.preventDefault(); e.stopPropagation(); gesture();
+  firePtr=e.pointerId; fireEl.classList.add('on');
+  try{fireEl.setPointerCapture(e.pointerId);}catch(_){}
+});
+const fireUp=e=>{if(e.pointerId===firePtr){firePtr=null; fireEl.classList.remove('on');}};
+fireEl.addEventListener('pointerup',fireUp);
+fireEl.addEventListener('pointercancel',fireUp);
+
+addEventListener('pointerdown',e=>{
+  gesture();
+  if(e.target.closest&&e.target.closest('button,#shop')) return;
+  if(stickId!==null) return;
+  stickId=e.pointerId; stickOrg={x:e.clientX,y:e.clientY}; stickNow=stickOrg;
+});
+addEventListener('pointermove',e=>{if(e.pointerId===stickId) stickNow={x:e.clientX,y:e.clientY};});
+const stickUp=e=>{if(e.pointerId===stickId){stickId=null; stickOrg=null; stickNow=null;}};
+addEventListener('pointerup',stickUp);
+addEventListener('pointercancel',stickUp);
+
+dockBtn.addEventListener('click',()=>{gesture(); dock();});
+$('#bmus').onclick=()=>{S.opts.music=S.opts.music?0:1; applyAudio(); save();};
+$('#bsfx').onclick=()=>{S.opts.sfx=S.opts.sfx?0:1; applyAudio(); save(); if(S.opts.sfx) sBuy();};
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) save();});
+
+/* ---------- loop ---------- */
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=innerWidth; H=innerHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+}
+addEventListener('resize',resize);
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000)); last=now;
+  if(!G.shop) update(dt);
+  G.shake*=Math.exp(-dt*8);
+  G.tension+=((G.firing?1:(G.shop?0:.15))-G.tension)*Math.min(1,dt*1.5);
+  hud(dt);
+  const shx=(Math.random()-.5)*G.shake, shy=(Math.random()-.5)*G.shake;
+  draw(W,H,shx,shy);
+  requestAnimationFrame(frame);
+}
+
+resize();
+seedRocks();
+paintSnd();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
